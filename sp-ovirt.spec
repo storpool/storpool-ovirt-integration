@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2025 StorPool <support@storpool.com>
+# SPDX-License-Identifier: Apache-2.0
+
+%global version 0.1.0
+%global release 0
+%global debug_package %{nil}
+%global _description %{expand:
+StorPool storage integration package and scripts for use in oVirt and Vdsm
+}
+
+Name:		sp-ovirt
+Version:	%{version}
+Release:	%{release}%{?dist}
+Summary:	StorPool oVirt Integration
+
+License:	Apache-2.0
+URL:		https://www.storpool.com/
+Source0:	sp_ovirt-%{version}.tar.gz
+
+BuildArch: noarch
+Requires: python3 >= 3.6
+BuildRequires: python3-devel
+#BuildRequires: python3-tomli
+
+%description %_description
+
+%package -n python3-sp-ovirt
+Summary:    StorPool oVirt Integration
+
+%description -n python3-sp-ovirt %_description
+
+%prep
+%autosetup -n sp_ovirt-%{version}
+
+%generate_buildrequires
+%pyproject_buildrequires
+
+%build
+%pyproject_wheel
+
+%install
+%pyproject_install
+
+%pyproject_save_files sp_ovirt
+
+%files -n python3-sp-ovirt -f %{pyproject_files}
+%doc README.md
+%{_bindir}/sp-ovirt-adapter
+%{_bindir}/sp-vdsm-adapter
+%{_bindir}/sp-vdsm-hook
+
+%changelog
+* Tue Oct 28 2025 Viktor Ivanov <viktor.ivanov@storpool.com> - 0.1.0-0
+- Initial package release

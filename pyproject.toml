@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2025 StorPool <support@storpool.com>
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "sp-ovirt"
+version = "0.1.0"
+description = "StorPool integration for oVirt"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [
+    { name = "StorPool", email = "support@storpool.com" }
+]
+requires-python = ">=3.6"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.6",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+[project.optional-dependencies]
+ovirt-engine = [
+    "psycopg2>=2.7.5",
+]
+
+[project.scripts]
+sp-ovirt-adapter = "sp_ovirt.ovirt_adapter:main"
+sp-vdsm-adapter = "sp_ovirt.vdsm_adapter:main"
+sp-vdsm-hook = "sp_ovirt.vdsm_hook:main"
+
+[dependency-groups]
+dev = [
+    "reuse>=1.0.0",
+    "ruff>=0.0.17",
+]
+
+[tool.ruff]
+line-length = 100
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

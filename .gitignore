@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2025 StorPool <support@storpool.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Editor files
+.vscode/
+*.swp
+
+# Linters
+.ruff_cache/
