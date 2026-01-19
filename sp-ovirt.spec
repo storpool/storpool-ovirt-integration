@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2025 StorPool <support@storpool.com>
 # SPDX-License-Identifier: Apache-2.0
 
-%global version 0.1.0
+%global version 0.2.0
 %global release 0
 %global debug_package %{nil}
 %global _description %{expand:
@@ -50,5 +50,8 @@ Summary:    StorPool oVirt Integration
 %{_bindir}/sp-vdsm-hook
 
 %changelog
-* Tue Oct 28 2025 Viktor Ivanov <viktor.ivanov@storpool.com> - 0.1.0-0
+* Mon Jan 19 2026 Viktor Ivanov <support@storpool.com> - 0.2.0-0
+- PI-4671: Drop storpool.conf requirement on oVirt Engine appliance
+
+* Tue Oct 28 2025 Viktor Ivanov <support@storpool.com> - 0.1.0-0
 - Initial package release

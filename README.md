@@ -27,16 +27,27 @@ Current production versions of oVirt and Vdsm can be patched post-installation.
 No StorPool installation is required on the Engine hosts. The StorPool adapter
 works through the StorPool API entirely.
 
-This version of the integration requires a minimal `/etc/storpool.conf` that has
-the API host and authentication token only. In the future this requirement will
-be dropped in favor of passing the information through the
-`driver_sensitive_options` when creating the Managed Storage Domain.
+To configure access, the following fields need to be passed along in the
+`driver_options` and `driver_sensitive_options` dictionaries during managed
+storage creation:
 
-The adapter requires access to the CinderLib database, where it will create its
-own set of tables to store the mapping between oVirt's disk UUIDs and StorPool's
-volume global IDs. The CinderLib database can be created at any point by running
-the oVirt engine-setup utility with the `--reconfigure-optional-components`
-option.
+- `adapter` must be set to `storpool`.
+
+- `sp_api_http_host`: the floating IP address (or hostname) of the StorPool
+  cluster API. Same as `SP_API_HTTP_HOST` in `storpool.conf`.
+
+- `sp_api_http_port`: the StorPool API port (optional). Same as
+  `SP_API_HTTP_PORT` in `storpool.conf`. If not set, defaults to `81`.
+
+- `sp_auth_token`: the StorPool API authentication token. Same as
+  `SP_AUTH_TOKEN` in `storpool.conf`. This must be in the
+  `driver_sensitive_options` dictionary.
+
+The adapter also requires access to the CinderLib database, where it will create
+its own set of tables to store the mapping between oVirt's disk UUIDs and
+StorPool's volume global IDs. The CinderLib database can be created at any point
+by running the oVirt engine-setup utility with the
+`--reconfigure-optional-components` option.
 
 ### Vdsm
 
@@ -115,6 +126,11 @@ ovirt.ovirt.ovirt_storage_domain:
     driver_options:
       - name: adapter
         value: storpool
+    driver_sensitive_options:
+      - name: sp_api_http_host
+        value: 10.1.2.3
+      - name: sp_auth_token
+        value: "changeme"
   state: present
 ```
 

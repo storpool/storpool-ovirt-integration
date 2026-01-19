@@ -536,6 +536,19 @@ def create_volume_from_snapshot(
     respond(new_vol_id, args.correlation_id)
 
 
+def get_sp_api(driver: str) -> sp_api.StorPoolAPI:
+    """Connect to StorPool API using the driver JSON"""
+    try:
+        driver_params = json.loads(driver)
+    except json.JSONDecodeError as e:
+        raise RuntimeError(f"Invalid driver JSON: {e}") from e
+    host = driver_params.get("sp_api_http_host", sp_api.STORPOOL_CONF_DEFAULTS["SP_API_HTTP_HOST"])
+    port = driver_params.get("sp_api_http_port", sp_api.STORPOOL_CONF_DEFAULTS["SP_API_HTTP_PORT"])
+    if "sp_auth_token" not in driver_params:
+        raise RuntimeError("Missing required driver field `sp_auth_token`")
+    return sp_api.StorPoolAPI(host, port, driver_params["sp_auth_token"])
+
+
 def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
     """Main entry point"""
 
@@ -628,9 +641,9 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
         sys.exit()
 
     try:
-        api = sp_api.get_storpool_api()
+        api = get_sp_api(args.driver)
         conn = get_db_conn(args.db_url)
-        args.db_url = "redacted"
+        args.driver = args.db_url = "redacted"
         LOG.info("Executing command %s args=%s", args.command.__name__, args)
         args.command(api, conn, args)
     except BaseException as e:  # pylint: disable=broad-exception-caught
