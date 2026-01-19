@@ -22,6 +22,7 @@ LOG = logging.getLogger(__name__)
 GB_MULT = 1024 * 1024 * 1024
 UUID_RE = re.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 DRIVER_VOLUME_TYPE = "storpool"
+ADAPTER = "storpool"
 
 # Python3.6 doesn't have __future__.annotations and can't deal with type stubs...
 PGConnection = Any
@@ -392,6 +393,7 @@ def connect_volume(_api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.
     )
     resp = json.dumps(
         {
+            "adapter": ADAPTER,
             "driver_volume_type": DRIVER_VOLUME_TYPE,
             "data": {
                 "volume": str(args.volume_id),
@@ -453,6 +455,7 @@ def get_connection_info(
     LOG.debug("%s attachments found: %s", len(attachments), attachments)
     resp = json.dumps(
         {
+            "adapter": ADAPTER,
             "driver_volume_type": DRIVER_VOLUME_TYPE,
             "data": {
                 "volume": str(args.volume_id),
