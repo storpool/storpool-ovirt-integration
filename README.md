@@ -89,19 +89,24 @@ blacklist {
 EOF
 ```
 
-The provided package will install the required symlinks. Users are not required
-to manually configure them.
-
-For review purposes these are the symlinks:
+To activate the integration, users need to manually link the `sp-ovirt-*`
+scripts.
 
 For oVirt engine:
 
-- `/usr/share/ovirt-engine/cinderlib/storpool-adapter`
+```
+ln -sf /usr/bin/sp-ovrit-adapter /usr/share/ovirt-engine/cinderlib/storpool-adapter
+```
 
 For Vdsm:
 
-- `/usr/libexec/vdsm/managedvolume-helper-storpool`
-- `/usr/libexec/vdsm/hooks/before_vm_start/99_storpool_hook`
+```
+ln -sf /usr/bin/sp-vdsm-adapter /usr/libexec/vdsm/managedvolume-helper-storpool
+ln -sf /usr/bin/sp-vdsm-hook /usr/libexec/vdsm/hooks/before_vm_start/99_storpool_hook
+```
+
+An upcoming release with support for automatic patching of older oVirt versions
+that do not include managed storage adapters will automatically set these up.
 
 ## Storage Setup
 
