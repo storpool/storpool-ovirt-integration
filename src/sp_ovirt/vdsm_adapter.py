@@ -56,7 +56,13 @@ def connector_info(_api: sp_api.StorPoolAPI, _args: argparse.Namespace) -> None:
 
 def attach(api: sp_api.StorPoolAPI, _args: argparse.Namespace) -> None:
     """Attach a volume."""
-    data: Any = read_json_input()
+    data_in: Any = read_json_input()
+    if "connection_info" in data_in:
+        # oVirt 4.5.8+, unifying the input protocol
+        data = data_in["connection_info"]
+    else:
+        # older versions that send connection_info directly
+        data = data_in
     LOG.debug("Connection info: %s", data)
     global_id = data.get("data", {}).get("global_id")
     if not global_id:
