@@ -7,16 +7,12 @@ import configparser
 import errno
 import http.client
 import json
-import logging
-import logging.handlers
 import os
 import pathlib
 import platform
 import socket
 import time
 from typing import Any, Dict, Optional, Union
-
-LOG = logging.getLogger(__name__)
 
 DEV_STORPOOL = pathlib.Path("/dev/storpool")
 DEV_STORPOOL_BYID = pathlib.Path("/dev/storpool-byid")
@@ -30,19 +26,6 @@ STORPOOL_CONF_DEFAULTS = {
 
 
 ENV_OVERRIDE = ["SP_AUTH_TOKEN", "SP_API_HTTP_HOST", "SP_API_HTTP_PORT"]
-
-
-def setup_logging(file_log: Optional[str] = None) -> None:
-    """Enable logging through syslog and optionally a file"""
-    root_logger = logging.getLogger()
-    root_logger.setLevel(logging.DEBUG)
-    root_logger.addHandler(logging.handlers.SysLogHandler(address="/dev/log"))
-    if file_log:
-        file_handler = logging.FileHandler(file_log)
-        file_handler.setLevel(logging.DEBUG)
-        formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-        file_handler.setFormatter(formatter)
-        root_logger.addHandler(file_handler)
 
 
 def get_conf(section: Optional[str] = None, use_env: bool = True) -> Dict[str, str]:

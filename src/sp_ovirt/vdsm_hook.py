@@ -12,12 +12,14 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from xml.dom import minidom
 
+from sp_ovirt import log_util
 from sp_ovirt import sp_api
 
 ME = pathlib.Path(sys.argv[0]).absolute()
 HOOK = ME.parent.name
 DEBUG_LOG = "/var/log/vdsm/vdsm-hook.log"
 LOG = logging.getLogger(HOOK)
+LOG_FILTER = log_util.setup_logging(DEBUG_LOG)
 ENV_HOOK_DOMXML = "_hook_domxml"
 ENV_HOOK_JSON = "_hook_json"
 ATTACH_TIMEOUT_SECONDS = 180
@@ -251,7 +253,7 @@ def _run_hooks(
 
 def main() -> None:
     """Main entry point"""
-    sp_api.setup_logging(DEBUG_LOG)
+    LOG.addFilter(LOG_FILTER)
     LOG.info("Running for hook %s as %s", HOOK, ME)
     try:
         data: Union[minidom.Document, TJson] = read_domxml()

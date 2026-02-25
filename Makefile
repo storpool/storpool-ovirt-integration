@@ -3,6 +3,7 @@
 
 SOURCES = \
 	src/sp_ovirt/__init__.py \
+	src/sp_ovirt/log_util.py \
 	src/sp_ovirt/ovirt_adapter.py \
 	src/sp_ovirt/sp_api.py \
 	src/sp_ovirt/vdsm_adapter.py \

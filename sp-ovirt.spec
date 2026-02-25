@@ -49,6 +49,7 @@ Summary:    StorPool oVirt Integration
 %changelog
 * Tue Feb 24 2026 Viktor Ivanov <support@storpool.com> - 0.2.2-0
 - PI-5083: Process Vdsm hook data by reference instead of copying
+- PI-5069: Add logging filter for sensitive data
 
 * Thu Feb 5 2026 Viktor Ivanov <support@storpool.com> - 0.2.1-0
 - PI-4998: 4.5.8 attach protocol

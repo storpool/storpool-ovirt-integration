@@ -12,6 +12,7 @@ import traceback
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
+from sp_ovirt import log_util
 from sp_ovirt import sp_api
 
 import psycopg2 as pg
@@ -19,6 +20,7 @@ from psycopg2 import sql
 
 DEBUG_LOGFILE = "/var/log/ovirt-engine/cinderlib/cinderlib.log"
 LOG = logging.getLogger(__name__)
+LOG_FILTER = log_util.setup_logging(DEBUG_LOGFILE)
 GB_MULT = 1024 * 1024 * 1024
 UUID_RE = re.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 DRIVER_VOLUME_TYPE = "storpool"
@@ -535,7 +537,7 @@ def create_volume_from_snapshot(
 def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
     """Main entry point"""
 
-    sp_api.setup_logging(DEBUG_LOGFILE)
+    LOG.addFilter(LOG_FILTER)
 
     parser = argparse.ArgumentParser(
         description="StorPool adapter for the oVirt Cinder Library client",
@@ -626,10 +628,9 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
     try:
         api = sp_api.get_storpool_api(args.driver)
         conn = get_db_conn(args.db_url)
-        saved_driver = args.driver
-        args.driver = args.db_url = "redacted"
+        LOG_FILTER.add_sensitive(args.db_url)
+        LOG_FILTER.add_sensitive_driver_fields(args.driver)
         LOG.info("Executing command %s args=%s", args.command.__name__, args)
-        args.driver = saved_driver
         args.command(api, conn, args)
     except BaseException as e:  # pylint: disable=broad-exception-caught
         LOG.exception("Failure executing command %s", sys.argv[1])

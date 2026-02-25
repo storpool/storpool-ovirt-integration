@@ -10,10 +10,13 @@ import platform
 import sys
 from typing import Any
 
+from sp_ovirt import log_util
 from sp_ovirt import sp_api
 
 DEBUG_LOGFILE = "/var/log/vdsm/managedvolume-helper.log"
 LOG = logging.getLogger(__name__)
+LOG_FILTER = log_util.setup_logging(DEBUG_LOGFILE)
+
 ATTACH_TIMEOUT_SECONDS = 180
 
 
@@ -33,7 +36,6 @@ def write_json_output(data: Any) -> None:
 def read_json_input() -> Any:
     """Parse JSON input"""
     data = sys.stdin.read()
-    LOG.debug("INPUT: %s", data)
     if not data:
         raise UsageError("Missing input")
     try:
@@ -94,7 +96,7 @@ def detach(api: sp_api.StorPoolAPI, _args: argparse.Namespace) -> None:
         raise UsageError(f"Missing connection_info.data in attachment info: {data}")
     global_id = conn_data.get("global_id")
     if not global_id:
-        raise UsageError(f"Missing global_id in connection data: {conn_data}")
+        raise UsageError("Missing global_id in connection_info.data")
     client_id = sp_api.get_my_client_id()
     req = {"reassign": [{"detach": [str(client_id)], "volume": f"~{global_id}"}]}
     LOG.info("volumes_reassign_wait req=%s", req)
@@ -105,7 +107,7 @@ def detach(api: sp_api.StorPoolAPI, _args: argparse.Namespace) -> None:
 def main() -> None:
     """Main entry point"""
 
-    sp_api.setup_logging(DEBUG_LOGFILE)
+    LOG.addFilter(LOG_FILTER)
 
     parser = argparse.ArgumentParser(
         description="StorPool adapter for the VDSM managed volume helper",
