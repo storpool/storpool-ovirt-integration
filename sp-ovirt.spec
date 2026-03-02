@@ -1,16 +1,13 @@
 # SPDX-FileCopyrightText: 2025 StorPool <support@storpool.com>
 # SPDX-License-Identifier: Apache-2.0
 
-%global version 0.2.1
-%global release 0
-%global debug_package %{nil}
 %global _description %{expand:
 StorPool storage integration package and scripts for use in oVirt and Vdsm
 }
 
 Name:		sp-ovirt
-Version:	%{version}
-Release:	%{release}%{?dist}
+Version:	%(grep '^version = "' pyproject.toml | cut -d '"' -f 2)
+Release:	0%{?dist}
 Summary:	StorPool oVirt Integration
 
 License:	Apache-2.0
@@ -50,6 +47,9 @@ Summary:    StorPool oVirt Integration
 %{_bindir}/sp-vdsm-hook
 
 %changelog
+* Tue Feb 24 2026 Viktor Ivanov <support@storpool.com> - 0.2.2-0
+- PI-5083: Process Vdsm hook data by reference instead of copying
+
 * Thu Feb 5 2026 Viktor Ivanov <support@storpool.com> - 0.2.1-0
 - PI-4998: 4.5.8 attach protocol
 

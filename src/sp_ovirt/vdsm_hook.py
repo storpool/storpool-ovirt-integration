@@ -8,7 +8,6 @@ import logging
 import os
 import pathlib
 import sys
-from copy import deepcopy
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from xml.dom import minidom
@@ -25,8 +24,8 @@ ATTACH_TIMEOUT_SECONDS = 180
 
 
 TJson = Any
-TXmlHook = Callable[[minidom.Document], Optional[minidom.Document]]
-TJsonHook = Callable[[TJson], Optional[TJson]]
+TXmlHook = Callable[[minidom.Document], Optional[bool]]
+TJsonHook = Callable[[TJson], Optional[bool]]
 
 
 class HookType(Enum):
@@ -55,14 +54,12 @@ def xml_hook(name: str) -> Callable[[TXmlHook], TXmlHook]:
     Usage:
 
     @xml_hook("before_vm_start")
-    def adjust_partition(xml_data: minidom.Document) -> Optional[minidom.Document]:
+    def adjust_partition(xml_data: minidom.Document) -> Optional[bool]:
         changed = False
         for p in xml_data.getElementsByTagName("partition"):
             if ...
                 changed = True
-        if changed:
-            return xml_data
-        return None
+        return changed
     """
 
     def _register(f: TXmlHook) -> TXmlHook:
@@ -78,9 +75,10 @@ def json_hook(name: str) -> Callable[[TJsonHook], TJsonHook]:
 
     Example:
 
-    @json_hoook("after_get_all_vm_stats")
-    def filter_external(json_data: TJson) -> Optional[TJson]:
-        return [i for i in json_data if not i.get("vmName", "").startswith("external")]
+    @json_hook("after_get_all_vm_stats")
+    def filter_external(json_data: TJson) -> Optional[bool]:
+        json_data[:] = [i for i in json_data if not i.get("vmName", "").startswith("external")]
+        return True
     """
 
     def _register(f: TJsonHook) -> TJsonHook:
@@ -242,11 +240,8 @@ def _run_hooks(
     is_altered = False
     for f in hooks:
         LOG.debug("Calling %s", f.__name__)
-        data_copy = deepcopy(data)
-        replace = f(data_copy)
-        if replace is not None:
+        if f(data):
             is_altered = True
-            data = replace
     if is_altered:
         if hook_type == HookType.XML:
             write_domxml(data)
