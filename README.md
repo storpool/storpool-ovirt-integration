@@ -25,11 +25,12 @@ Current production versions of oVirt and Vdsm can be patched post-installation.
 ### oVirt Engine
 
 No StorPool installation is required on the Engine hosts. The StorPool adapter
-works through the StorPool API entirely.
+works through the StorPool API entirely. Network access to the StorPool API must
+be provided to the host running the Engine (be it standalone or hosted).
 
-To configure access, the following fields need to be passed along in the
-`driver_options` and `driver_sensitive_options` dictionaries during managed
-storage creation:
+To configure the StorPool API host and credentials, the following fields need to
+be passed along in the `driver_options` and `driver_sensitive_options`
+dictionaries during managed storage domain creation:
 
 - `adapter` must be set to `storpool`.
 
@@ -43,22 +44,31 @@ storage creation:
   `SP_AUTH_TOKEN` in `storpool.conf`. This must be in the
   `driver_sensitive_options` dictionary.
 
-The adapter also requires access to the CinderLib database, where it will create
-its own set of tables to store the mapping between oVirt's disk UUIDs and
-StorPool's volume global IDs. The CinderLib database can be created at any point
-by running the oVirt engine-setup utility with the
-`--reconfigure-optional-components` option.
+The adapter also requires access to the Managed Block database (CinderLib
+database in older versions of oVirt), where it will create its own set of tables
+to store the mapping between oVirt's disk UUIDs and StorPool's volume global
+IDs. This database can be created at any point by running the oVirt
+`engine-setup` utility with the `--reconfigure-optional-components` argument.
 
 ### Vdsm
 
-Each Vdsm hypervisor node needs at the least the StorPool block and client
-installed so it is able to attach StorPool volumes. Hypervisor nodes can also be
-hyperconverged (have StorPool server as well).
+Each Vdsm hypervisor node in the cluster that would be attaching StorPool
+volumes needs at the least the StorPool block and client installed. Hypervisor
+nodes can also be hyperconverged (have StorPool server as well).
+
+The StorPool adapter requires access to `/etc/storpool.conf` on the Vdsm hosts
+as well as network access to the StorPool API. The adapter reads the following
+configuration variables from `/etc/storpool.conf`:
+
+- `SP_API_HTTP_HOST`;
+- `SP_API_HTTP_PORT` (optional, defaults to `81` if missing);
+- `SP_AUTH_TOKEN`;
+- `SP_OURID` under the section for the Vdsm host.
 
 Additionally to the Managed Storage Dispatch mechanism, the StorPool adapter
 requires the Vdsm hook mechanism to be available.
 
-The adapter uses the following hooks:
+The adapter uses the following Vdsm hooks:
 
 - `before_vm_start`: used to implement safer VM start. This is done to prevent
   potential data corruption by making sure all other disk attachments are
@@ -95,7 +105,7 @@ scripts.
 For oVirt engine:
 
 ```
-ln -sf /usr/bin/sp-ovrit-adapter /usr/share/ovirt-engine/cinderlib/storpool-adapter
+ln -sf /usr/bin/sp-ovrit-adapter /usr/share/ovirt-engine/managedblock/storpool-adapter
 ```
 
 For Vdsm:
@@ -131,9 +141,9 @@ ovirt.ovirt.ovirt_storage_domain:
     driver_options:
       - name: adapter
         value: storpool
-    driver_sensitive_options:
       - name: sp_api_http_host
         value: 10.1.2.3
+    driver_sensitive_options:
       - name: sp_auth_token
         value: "changeme"
   state: present

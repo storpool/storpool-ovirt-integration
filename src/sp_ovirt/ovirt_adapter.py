@@ -382,15 +382,8 @@ def delete_volume(api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.Na
         _do_volume_delete(api, vol.global_id)
 
 
-def connect_volume(_api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.Namespace) -> None:
-    """Connect a volume to a VDSM host"""
-    global_id = StorObj.load_by_uuid(conn, args.volume_id).global_id
-    LOG.info(
-        "connect_volume volume_id=%s global_id=%s connector_info=%s",
-        args.volume_id,
-        global_id,
-        args.connector_info,
-    )
+def _construct_connector_info(global_id: str, args: argparse.Namespace) -> str:
+    """Construct connector info from args"""
     resp = json.dumps(
         {
             "adapter": ADAPTER,
@@ -402,6 +395,19 @@ def connect_volume(_api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.
             },
         }
     )
+    return resp
+
+
+def connect_volume(_api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.Namespace) -> None:
+    """Connect a volume to a VDSM host"""
+    global_id = StorObj.load_by_uuid(conn, args.volume_id).global_id
+    LOG.info(
+        "connect_volume volume_id=%s global_id=%s connector_info=%s",
+        args.volume_id,
+        global_id,
+        args.connector_info,
+    )
+    resp = _construct_connector_info(global_id, args)
     return respond(resp, args.correlation_id)
 
 
@@ -453,17 +459,7 @@ def get_connection_info(
         LOG.info("no attachments for global_id %s", global_id)
         return respond("{}", args.correlation_id)
     LOG.debug("%s attachments found: %s", len(attachments), attachments)
-    resp = json.dumps(
-        {
-            "adapter": ADAPTER,
-            "driver_volume_type": DRIVER_VOLUME_TYPE,
-            "data": {
-                "volume": str(args.volume_id),
-                "global_id": str(global_id),
-                "access_mode": "rw",
-            },
-        }
-    )
+    resp = _construct_connector_info(global_id, args)
     return respond(resp, args.correlation_id)
 
 
@@ -534,19 +530,6 @@ def create_volume_from_snapshot(
     vol = StorObj(resp["globalId"], new_vol_id, main_vol.global_id)
     vol.register(conn, activate_for=main_vol)
     respond(new_vol_id, args.correlation_id)
-
-
-def get_sp_api(driver: str) -> sp_api.StorPoolAPI:
-    """Connect to StorPool API using the driver JSON"""
-    try:
-        driver_params = json.loads(driver)
-    except json.JSONDecodeError as e:
-        raise RuntimeError(f"Invalid driver JSON: {e}") from e
-    host = driver_params.get("sp_api_http_host", sp_api.STORPOOL_CONF_DEFAULTS["SP_API_HTTP_HOST"])
-    port = driver_params.get("sp_api_http_port", sp_api.STORPOOL_CONF_DEFAULTS["SP_API_HTTP_PORT"])
-    if "sp_auth_token" not in driver_params:
-        raise RuntimeError("Missing required driver field `sp_auth_token`")
-    return sp_api.StorPoolAPI(host, port, driver_params["sp_auth_token"])
 
 
 def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
@@ -641,10 +624,12 @@ def main() -> None:  # pylint: disable=too-many-locals, too-many-statements
         sys.exit()
 
     try:
-        api = get_sp_api(args.driver)
+        api = sp_api.get_storpool_api(args.driver)
         conn = get_db_conn(args.db_url)
+        saved_driver = args.driver
         args.driver = args.db_url = "redacted"
         LOG.info("Executing command %s args=%s", args.command.__name__, args)
+        args.driver = saved_driver
         args.command(api, conn, args)
     except BaseException as e:  # pylint: disable=broad-exception-caught
         LOG.exception("Failure executing command %s", sys.argv[1])

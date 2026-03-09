@@ -14,7 +14,7 @@ import pathlib
 import platform
 import socket
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Union
 
 LOG = logging.getLogger(__name__)
 
@@ -88,7 +88,7 @@ def get_conf(section: Optional[str] = None, use_env: bool = True) -> Dict[str, s
     return conf
 
 
-def get_my_client_id(conf: Optional[Dict[str, str]] = None) -> str:
+def get_my_client_id(conf: Optional[Dict[str, str]] = None) -> int:
     """Obtain SP_OURID for the local host"""
     if not conf:
         my_host = platform.node()
@@ -96,7 +96,7 @@ def get_my_client_id(conf: Optional[Dict[str, str]] = None) -> str:
     my_client_id = conf.get(SP_OURID)
     if not my_client_id:
         raise RuntimeError(f"Failed to lookup {SP_OURID} for the local host")
-    return my_client_id
+    return int(my_client_id)
 
 
 class StorPoolAPIError(BaseException):
@@ -227,9 +227,21 @@ class StorPoolAPI:
         return self._api_call("GET", "/ctrl/1.0/MultiCluster/AttachmentsList")
 
 
-def get_storpool_api() -> StorPoolAPI:
+def get_storpool_api(driver: Optional[Union[str, Dict[str, str]]] = None) -> StorPoolAPI:
     """Try to load config (env or conf) and create a StorPoolAPI instance"""
     conf = get_conf()
+    if driver is not None:
+        if isinstance(driver, str):
+            try:
+                driver_params = json.loads(driver)
+            except json.JSONDecodeError as e:
+                raise RuntimeError(f"Invalid driver JSON: {e}") from e
+        elif isinstance(driver, dict):
+            driver_params = driver
+        else:
+            raise RuntimeError("Driver must be a JSON string or a dictionary")
+        for k, v in driver_params.items():
+            conf[k.upper()] = str(v)
     api = StorPoolAPI(
         host=conf["SP_API_HTTP_HOST"],
         port=int(conf["SP_API_HTTP_PORT"]),
