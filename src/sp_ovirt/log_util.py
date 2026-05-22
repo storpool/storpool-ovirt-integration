@@ -3,11 +3,11 @@
 # SPDX-FileCopyrightText: 2026 StorPool <support@storpool.com>
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import logging
 import logging.handlers
-import json
-from typing import Dict, Optional, Set, Union
 import re
+from typing import Dict, Optional, Set, Union
 
 # Fields from driver parameters that should be redacted from logs
 SENSITIVE_FIELDS = {"sp_auth_token"}

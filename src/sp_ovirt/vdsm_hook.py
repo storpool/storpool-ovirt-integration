@@ -12,8 +12,7 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from xml.dom import minidom
 
-from sp_ovirt import log_util
-from sp_ovirt import sp_api
+from sp_ovirt import log_util, sp_api
 
 ME = pathlib.Path(sys.argv[0]).absolute()
 HOOK = ME.parent.name

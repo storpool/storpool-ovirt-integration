@@ -125,7 +125,7 @@ setting the `adapter` field to `storpool` in the `driver_options` map. This can
 be done through the oVirt web admin interface or automated with Ansible as
 described below.
 
-The `adapter` field is mandatory. It will instruct the `CinderlibExecutor` to
+The `adapter` field is mandatory. It will instruct the `ManagedBlockExecutor` to
 redirect all storage operations for that storage domain to our vendor helper
 scripts.
 

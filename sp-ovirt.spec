@@ -67,6 +67,17 @@ if systemctl is-active --quiet multipathd.service; then
     systemctl restart multipathd.service
 fi
 
+if [ -d /etc/ovirt-engine ] && [ -d /usr/share/ovirt-engine/managedblock ]; then
+    ln -sfn %{_bindir}/sp-ovirt-adapter /usr/share/ovirt-engine/managedblock/storpool-adapter
+fi
+
+if [ -d /etc/vdsm ] && [ -d /usr/libexec/vdsm ]; then
+    ln -sfn %{_bindir}/sp-vdsm-adapter /usr/libexec/vdsm/managedvolume-helper-storpool
+    if [ -d /usr/libexec/vdsm/hooks/before_vm_start ]; then
+	ln -sfn %{_bindir}/sp-vdsm-hook /usr/libexec/vdsm/hooks/before_vm_start/99_storpool_hook
+    fi
+fi
+
 %postun -n python3-sp-ovirt
 
 if systemctl is-active --quiet multipathd.service; then
@@ -81,6 +92,9 @@ fi
 /etc/multipath/conf.d/storpool_blacklist.conf
 
 %changelog
+* Fri May 22 2026 Viktor Ivanov <support@storpool.com> - 0.3.0
+- PI-5493: Switch to managedblock symlink paths
+
 * Tue Feb 24 2026 Viktor Ivanov <support@storpool.com> - 0.2.2
 - PI-5083: Process Vdsm hook data by reference instead of copying
 - PI-5069: Add logging filter for sensitive data

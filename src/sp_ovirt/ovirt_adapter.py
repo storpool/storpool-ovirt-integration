@@ -12,13 +12,12 @@ import traceback
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
-from sp_ovirt import log_util
-from sp_ovirt import sp_api
-
 import psycopg2 as pg
 from psycopg2 import sql
 
-DEBUG_LOGFILE = "/var/log/ovirt-engine/cinderlib/cinderlib.log"
+from sp_ovirt import log_util, sp_api
+
+DEBUG_LOGFILE = "/var/log/ovirt-engine/managedblock/storpool.log"
 LOG = logging.getLogger(__name__)
 LOG_FILTER = log_util.setup_logging(DEBUG_LOGFILE)
 GB_MULT = 1024 * 1024 * 1024

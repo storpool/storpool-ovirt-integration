@@ -10,8 +10,7 @@ import platform
 import sys
 from typing import Any
 
-from sp_ovirt import log_util
-from sp_ovirt import sp_api
+from sp_ovirt import log_util, sp_api
 
 DEBUG_LOGFILE = "/var/log/vdsm/managedvolume-helper.log"
 LOG = logging.getLogger(__name__)
