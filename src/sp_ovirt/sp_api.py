@@ -153,9 +153,17 @@ class StorPoolAPI:
         """DisksList"""
         return self._api_call("GET", "/ctrl/1.0/DisksList")
 
+    def mgmt_config_all_clusters(self) -> Any:
+        """MultiCluster/AllClusters/MgmtConfig"""
+        return self._api_call("GET", "/ctrl/1.0/MultiCluster/AllClusters/MgmtConfig")
+
     def volume_templates_list(self) -> Any:
         """VolumeTemplatesList"""
         return self._api_call("GET", "/ctrl/1.0/VolumeTemplatesList")
+
+    def volume_templates_status_all_clusters(self) -> Any:
+        """MultiCluster/AllClusters/VolumeTemplatesStatus"""
+        return self._api_call("GET", "/ctrl/1.0/MultiCluster/AllClusters/VolumeTemplatesStatus")
 
     def volumes_reassign(self, data: Any) -> Any:
         """VolumesReassign"""

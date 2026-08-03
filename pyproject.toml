@@ -3,7 +3,7 @@
 
 [project]
 name = "sp-ovirt"
-version = "0.3.0"
+version = "0.4.1"
 description = "StorPool integration for oVirt"
 readme = "README.md"
 license = "Apache-2.0"

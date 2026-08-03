@@ -438,9 +438,114 @@ def extend_volume(api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.Na
     api.volume_update(f"~{vol.global_id}", data=data)
 
 
-def storage_stats(_api: sp_api.StorPoolAPI, _conn: PGConnection, args: argparse.Namespace) -> None:
-    """Get storage stats"""
-    respond("{}", args.correlation_id)
+def _all_clusters(resp: Any, call: str) -> Optional[Dict[str, Any]]:
+    """
+    Unpack a MultiCluster/AllClusters reply into {cluster name: inner data}.
+
+    Every entry carries either the full wrapped reply of the per-cluster call or
+    an error (no bridge to that subcluster, for instance). The local cluster is
+    reported as '#local'. Returns None if any subcluster could not be read, since
+    a partial view is not usable for a total.
+    """
+    clusters: Dict[str, Any] = {}
+    for entry in resp.get("clusters", []):
+        name = entry.get("cluster") or entry.get("clusterId") or "<unnamed>"
+        if "response" not in entry:
+            LOG.warning("%s failed on cluster %s: %s", call, name, entry.get("error"))
+            return None
+        clusters[name] = entry["response"]["data"]
+    if not clusters:
+        LOG.warning("%s reported no clusters", call)
+        return None
+    return clusters
+
+
+def _multicluster_capacity(api: sp_api.StorPoolAPI) -> Optional[Tuple[int, int]]:
+    """
+    Sum the default volume template's capacity and free space over the subclusters.
+
+    Each subcluster has its own default template (the names need not match) and
+    its own disks, and VolumeTemplatesStatus derives capacity/free from just that
+    subcluster's disks, so the figures add up across the multicluster.
+    AllClusters covers the subclusters in our location, which is the set we can
+    provision into; clusters in other locations are excluded by the API.
+
+    Note the sum bounds the total space, not the largest single volume: a volume
+    lives in one subcluster, so the biggest one that fits is limited by the
+    largest subcluster's free space.
+
+    Returns None when any subcluster's figures are unusable, so the caller can
+    report 'unknown' rather than a total that is quietly missing a subcluster.
+    """
+    configs = _all_clusters(api.mgmt_config_all_clusters(), "MgmtConfig")
+    statuses = _all_clusters(api.volume_templates_status_all_clusters(), "VolumeTemplatesStatus")
+    if configs is None or statuses is None:
+        return None
+
+    total = 0
+    free = 0
+    for cluster, config in configs.items():
+        name = config.get("defaultTemplate", {}).get("name")
+        if not name:
+            LOG.warning("cluster %s has no defaultTemplate configured", cluster)
+            return None
+        templates = statuses.get(cluster)
+        if templates is None:
+            LOG.warning("cluster %s missing from VolumeTemplatesStatus", cluster)
+            return None
+        stored = next(
+            (t.get("stored") or {} for t in templates if t.get("name") == name),
+            None,
+        )
+        if stored is None:
+            LOG.warning("default template %s not found on cluster %s", name, cluster)
+            return None
+        # Both are null for a template with neither replication nor erasure
+        # coding configured -- there is no capacity to add up in that case.
+        if stored.get("capacity") is None or stored.get("free") is None:
+            LOG.warning("cluster %s template %s reports no capacity", cluster, name)
+            return None
+        LOG.info(
+            "cluster %s default template %s capacity=%s free=%s",
+            cluster,
+            name,
+            stored["capacity"],
+            stored["free"],
+        )
+        total += stored["capacity"]
+        free += stored["free"]
+    return total, free
+
+
+def storage_stats(api: sp_api.StorPoolAPI, _conn: PGConnection, args: argparse.Namespace) -> None:
+    """
+    Get storage stats.
+
+    oVirt reads total_capacity_gb/free_capacity_gb out of the response and
+    persists them as the managed block storage domain's capacity. The figures are
+    summed over the subclusters' default volume templates, since volumes are
+    created without an explicit template.
+
+    A subcluster we cannot read would silently shrink the totals, so those cases
+    answer with the Cinder 'unknown' sentinel instead: oVirt then keeps its last
+    known values rather than persisting a wrong, smaller number. An unreachable
+    API is a different matter and is left to fail the command, as it does for
+    every other adapter operation.
+    """
+    capacity = _multicluster_capacity(api)
+    if capacity is None:
+        stats: Dict[str, Any] = {
+            "total_capacity_gb": "unknown",
+            "free_capacity_gb": "unknown",
+        }
+    else:
+        total, free = capacity
+        stats = {
+            "total_capacity_gb": total / GB_MULT,
+            "free_capacity_gb": free / GB_MULT,
+        }
+    LOG.info("storage_stats refresh=%s stats=%s", args.refresh, stats)
+    respond(json.dumps(stats), args.correlation_id)
 
 
 def save_device(_api: sp_api.StorPoolAPI, _conn: PGConnection, _args: argparse.Namespace) -> None:
