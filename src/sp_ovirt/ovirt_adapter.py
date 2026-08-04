@@ -615,14 +615,18 @@ def remove_snapshot(api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.
 def create_volume_from_snapshot(
     api: sp_api.StorPoolAPI, conn: PGConnection, args: argparse.Namespace
 ) -> None:
-    """Create volume from a snapshot"""
+    """Create volume from a snapshot
+
+    args.volume_id is deliberately ignored. oVirt is not consistent about which
+    id it puts there -- for the cold OVA export it passes the image group (disk)
+    id, which is never a key in sp_global_map. The snapshot is authoritative:
+    main_gid is by construction the volume the snapshot was taken from. This is
+    the same reason remove_snapshot() resolves everything from snapshot_id.
+    """
     snap: StorObj = StorObj.load_by_uuid(conn, args.snapshot_id)
-    main_vol: StorObj = StorObj.load_by_uuid(conn, args.volume_id)
-    if not snap.main_gid or snap.main_gid != main_vol.global_id:
-        raise RuntimeError(
-            f"Data inconsistency: snapshot main_gid {snap.main_gid}"
-            f" <> volume_id global_id {main_vol.global_id}"
-        )
+    if not snap.main_gid:
+        raise RuntimeError(f"Snapshot {args.snapshot_id} ({snap.global_id}) has no main volume")
+    main_vol: StorObj = StorObj.load_by_gid(conn, snap.main_gid)
     new_vol_id = str(uuid.uuid1())
     data: Dict[str, Any] = {
         "parent": f"~{snap.global_id}",

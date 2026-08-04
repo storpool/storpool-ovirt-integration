@@ -92,6 +92,13 @@ fi
 /etc/multipath/conf.d/storpool_blacklist.conf
 
 %changelog
+* Tue Aug 04 2026 Viktor Ivanov <support@storpool.com> - 0.4.2
+- PI-5904: Resolve the main volume from the snapshot when creating a volume
+  from a snapshot
+
+* Tue Aug 04 2026 Viktor Ivanov <support@storpool.com> - 0.4.1
+- PI-5051: Report storage domain capacity
+
 * Fri May 22 2026 Viktor Ivanov <support@storpool.com> - 0.3.0
 - PI-5493: Switch to managedblock symlink paths
 
