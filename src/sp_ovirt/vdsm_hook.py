@@ -9,7 +9,7 @@ import os
 import pathlib
 import sys
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, Union
 from xml.dom import minidom
 
 from sp_ovirt import log_util, sp_api
@@ -22,6 +22,8 @@ LOG_FILTER = log_util.setup_logging(DEBUG_LOG)
 ENV_HOOK_DOMXML = "_hook_domxml"
 ENV_HOOK_JSON = "_hook_json"
 ATTACH_TIMEOUT_SECONDS = 180
+DISCARD_BUSES = ("virtio", "scsi", "sata", "ide")
+DISCARD_MODE = "unmap"
 
 
 TJson = Any
@@ -180,8 +182,8 @@ def _direct_child(parent: minidom.Element, tag: str) -> Optional[minidom.Element
     """
     Find a direct child element by tag name.
 
-    Unlike getElementsByTagName() this ignores deeper descendants, e.g. the source tag
-    nested in a backingStore or a mirror tag.
+    Unlike getElementsByTagName() this ignores deeper descendants, e.g. the driver
+    and source tags nested in a backingStore or mirror tag.
     """
     for node in parent.childNodes:
         if isinstance(node, minidom.Element) and node.tagName == tag:
@@ -189,11 +191,11 @@ def _direct_child(parent: minidom.Element, tag: str) -> Optional[minidom.Element
     return None
 
 
-def _get_storpool_volumes(dom: minidom.Document) -> List[str]:
+def _iter_storpool_disks(dom: minidom.Document) -> Iterator[Tuple[minidom.Element, str]]:
     """
-    Parse the VM DOM, extracting StorPool volume global IDs by verifying them in the VM state.
+    Parse the VM DOM, yielding each disk element backed by a StorPool volume along with
+    the global ID of that volume.
     """
-    global_ids: List[str] = []
     for disk in dom.getElementsByTagName("disk"):
         disk_type = disk.getAttribute("type")
         disk_device = disk.getAttribute("device")
@@ -211,8 +213,14 @@ def _get_storpool_volumes(dom: minidom.Document) -> List[str]:
         volume_id = _get_global_id(source_dev)
         if not volume_id:
             continue
-        global_ids.append(volume_id)
-    return global_ids
+        yield disk, volume_id
+
+
+def _get_storpool_volumes(dom: minidom.Document) -> List[str]:
+    """
+    Parse the VM DOM, extracting StorPool volume global IDs by verifying them in the VM state.
+    """
+    return [volume_id for _, volume_id in _iter_storpool_disks(dom)]
 
 
 @xml_hook("before_vm_start")
@@ -243,6 +251,48 @@ def fence_attachments(dom: minidom.Document) -> None:
         }
         LOG.debug("volumes_reassign_wait %s", req)
         api.volumes_reassign_wait(req)
+
+
+@xml_hook("before_vm_start")
+@xml_hook("before_disk_hotplug")
+def enable_discard(dom: minidom.Document) -> bool:
+    """
+    Force discard pass-through on StorPool-backed disks so that trim/unmap in the guest
+    frees up the space in the StorPool volume.
+
+    ovirt-engine only offers its own "Enable Discard" for LUN and image disks, never for
+    managed block ones, so it never emits discard for our volumes. Drop this once the
+    engine learns to do it by itself.
+
+    DISCARD_BUSES is the same set of buses the engine considers discard capable in
+    DiskVmElementValidator.isPassDiscardSupported(), so that dropping this hook later
+    does not change the behaviour of any disk.
+
+    Modifies the DOM.
+    """
+    is_altered = False
+    for disk, volume_id in _iter_storpool_disks(dom):
+        target = _direct_child(disk, "target")
+        bus = target.getAttribute("bus") if target is not None else ""
+        if bus not in DISCARD_BUSES:
+            LOG.info("Not enabling discard on bus=%s for %s", bus or "(none)", volume_id)
+            continue
+        driver = _direct_child(disk, "driver")
+        if driver is None:
+            # Both ovirt-engine and Vdsm always emit a driver tag for a disk device,
+            # so this should not happen. Managed volumes are always raw.
+            LOG.warning("No driver tag for %s, adding one", volume_id)
+            driver = dom.createElement("driver")
+            driver.setAttribute("name", "qemu")
+            driver.setAttribute("type", "raw")
+            disk.appendChild(driver)
+        if driver.getAttribute("discard") == DISCARD_MODE:
+            LOG.info("Discard is already %s for %s", DISCARD_MODE, volume_id)
+            continue
+        LOG.info("Setting discard=%s on bus=%s for %s", DISCARD_MODE, bus, volume_id)
+        driver.setAttribute("discard", DISCARD_MODE)
+        is_altered = True
+    return is_altered
 
 
 def _run_hooks(

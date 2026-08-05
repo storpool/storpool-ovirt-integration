@@ -73,9 +73,11 @@ fi
 
 if [ -d /etc/vdsm ] && [ -d /usr/libexec/vdsm ]; then
     ln -sfn %{_bindir}/sp-vdsm-adapter /usr/libexec/vdsm/managedvolume-helper-storpool
-    if [ -d /usr/libexec/vdsm/hooks/before_vm_start ]; then
-	ln -sfn %{_bindir}/sp-vdsm-hook /usr/libexec/vdsm/hooks/before_vm_start/99_storpool_hook
-    fi
+    for hook in before_vm_start before_disk_hotplug; do
+	if [ -d "/usr/libexec/vdsm/hooks/$hook" ]; then
+	    ln -sfn %{_bindir}/sp-vdsm-hook "/usr/libexec/vdsm/hooks/$hook/99_storpool_hook"
+	fi
+    done
 fi
 
 %postun -n python3-sp-ovirt
@@ -92,6 +94,9 @@ fi
 /etc/multipath/conf.d/storpool_blacklist.conf
 
 %changelog
+* Wed Aug 05 2026 Viktor Ivanov <support@storpool.com> - 0.4.3
+- PI-5908: Force discard=unmap on StorPool-backed disks
+
 * Tue Aug 04 2026 Viktor Ivanov <support@storpool.com> - 0.4.2
 - PI-5904: Resolve the main volume from the snapshot when creating a volume
   from a snapshot
