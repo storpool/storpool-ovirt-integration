@@ -176,6 +176,19 @@ def _get_global_id(dev: str) -> Optional[str]:
     return volume_id
 
 
+def _direct_child(parent: minidom.Element, tag: str) -> Optional[minidom.Element]:
+    """
+    Find a direct child element by tag name.
+
+    Unlike getElementsByTagName() this ignores deeper descendants, e.g. the source tag
+    nested in a backingStore or a mirror tag.
+    """
+    for node in parent.childNodes:
+        if isinstance(node, minidom.Element) and node.tagName == tag:
+            return node
+    return None
+
+
 def _get_storpool_volumes(dom: minidom.Document) -> List[str]:
     """
     Parse the VM DOM, extracting StorPool volume global IDs by verifying them in the VM state.
@@ -187,11 +200,11 @@ def _get_storpool_volumes(dom: minidom.Document) -> List[str]:
         if disk_type != "block" or disk_device != "disk":
             LOG.info("Ignoring disk type=%s device=%s", disk_type, disk_device)
             continue
-        sources = disk.getElementsByTagName("source")
-        if len(sources) == 0:
+        source = _direct_child(disk, "source")
+        if source is None:
             LOG.info("No source tag")
             continue
-        source_dev = sources[0].getAttribute("dev")
+        source_dev = source.getAttribute("dev")
         if not source_dev:
             LOG.info("Source tag has no dev attribute")
             continue
